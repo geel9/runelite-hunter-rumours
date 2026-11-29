@@ -4,10 +4,18 @@ import com.geel.hunterrumours.enums.Rumour;
 import com.geel.hunterrumours.enums.RumourLocation;
 
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
 public class RumourLocationTest {
+
+    @Test
+    public void snowyKnightUpperLevelUsesPlaneOne() {
+        assertEquals(1, RumourLocation.SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_1.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_2.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_3.getWorldPoint().getPlane());
+    }
 
     @Test
     public void rumourLocationTests() {
