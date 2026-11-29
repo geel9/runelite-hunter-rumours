@@ -18,6 +18,24 @@ public class RumourLocationTest {
     }
 
     @Test
+    public void sapphireGlacialisRellekkaUsesPlaneOne() {
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_1.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_2.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_3.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_4.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_5.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_6.getWorldPoint().getPlane());
+    }
+
+    @Test
+    public void sunlightMothNeypotzliUsesPlaneOne() {
+        assertEquals(1, RumourLocation.SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_1.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_2.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_3.getWorldPoint().getPlane());
+        assertEquals(1, RumourLocation.SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_4.getWorldPoint().getPlane());
+    }
+
+    @Test
     public void rumourLocationTests() {
         for (RumourLocation location : RumourLocation.values()) {
             if (location.getLocationName() == null || location.getLocationName().isBlank()) {
