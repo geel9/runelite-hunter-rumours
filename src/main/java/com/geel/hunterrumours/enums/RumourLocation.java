@@ -60,12 +60,12 @@ public enum RumourLocation
 	WILD_KEBBIT_AUBURNVALE_11(WILD_KEBBIT, "Auburnvale", "", new WorldPoint(1398, 3387, 0)),
 	WILD_KEBBIT_AUBURNVALE_12(WILD_KEBBIT, "Auburnvale", "", new WorldPoint(1399, 3387, 0)),
 
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_1(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2703, 3822, 0)),
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_2(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2708, 3822, 0)),
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_3(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2715, 3808, 0)),
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_4(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2720, 3805, 0)),
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_5(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2720, 3834, 0)),
-	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_6(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2734, 3823, 0)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_1(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2703, 3822, 1)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_2(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2708, 3822, 1)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_3(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2715, 3808, 1)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_4(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2720, 3805, 1)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_5(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2720, 3834, 1)),
+	SAPPHIRE_GLACIALIS_RELLEKKA_HUNTER_AREA_6(SAPPHIRE_GLACIALIS, "Rellekka Hunter area", "DKS", new WorldPoint(2734, 3823, 1)),
 	SAPPHIRE_GLACIALIS_FARMING_GUILD_1(SAPPHIRE_GLACIALIS, "Farming Guild", "CIR", new WorldPoint(1237, 3746, 0)),
 	SAPPHIRE_GLACIALIS_FARMING_GUILD_2(SAPPHIRE_GLACIALIS, "Farming Guild", "CIR", new WorldPoint(1258, 3746, 0)),
 	SAPPHIRE_GLACIALIS_MONS_GRATIA_1(SAPPHIRE_GLACIALIS, "Mons Gratia", "", new WorldPoint(1437, 3235, 0)),
@@ -105,9 +105,9 @@ public enum RumourLocation
 	SNOWY_KNIGHT_WEISS_2(SNOWY_KNIGHT, "Weiss", "", new WorldPoint(2870, 3955, 0)),
 	SNOWY_KNIGHT_WEISS_3(SNOWY_KNIGHT, "Weiss", "", new WorldPoint(2867, 3954, 0)),
 	SNOWY_KNIGHT_WEISS_4(SNOWY_KNIGHT, "Weiss", "", new WorldPoint(2874, 3952, 0)),
-	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_1(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2725, 3833, 0)),
-	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_2(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2708, 3815, 0)),
-	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_3(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2730, 3806, 0)),
+	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_1(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2725, 3833, 1)),
+	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_2(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2708, 3815, 1)),
+	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_UPPER_3(SNOWY_KNIGHT, "Rellekka Hunter area, Upper level", "DKS", new WorldPoint(2730, 3806, 1)),
 	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_1(SNOWY_KNIGHT, "Rellekka Hunter area", "DKS", new WorldPoint(2701, 3804, 0)),
 	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_2(SNOWY_KNIGHT, "Rellekka Hunter area", "DKS", new WorldPoint(2712, 3797, 0)),
 	SNOWY_KNIGHT_RELLEKKA_HUNTER_AREA_3(SNOWY_KNIGHT, "Rellekka Hunter area", "DKS", new WorldPoint(2737, 3792, 0)),
@@ -467,10 +467,10 @@ public enum RumourLocation
 	SUNLIGHT_MOTH_AVIUM_SAVANNAH_66(SUNLIGHT_MOTH, "Avium Savannah", "AJP", new WorldPoint(1592, 2983, 0)),
 	SUNLIGHT_MOTH_AVIUM_SAVANNAH_67(SUNLIGHT_MOTH, "Avium Savannah", "AJP", new WorldPoint(1596, 2985, 0)),
 
-	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_1(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1434, 9632, 0)),
-	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_2(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1437, 9636, 0)),
-	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_3(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1441, 9626, 0)),
-	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_4(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1444, 9633, 0));
+	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_1(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1434, 9632, 1)),
+	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_2(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1437, 9636, 1)),
+	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_3(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1441, 9626, 1)),
+	SUNLIGHT_MOTH_AVIUM_NEYPOTZLI_4(SUNLIGHT_MOTH, "Neypotzli", "", new WorldPoint(1444, 9633, 1));
 
 	@Getter
 	private final com.geel.hunterrumours.enums.Rumour Rumour;
