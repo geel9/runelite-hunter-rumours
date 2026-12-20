@@ -233,8 +233,9 @@ public class HunterRumoursPlugin extends Plugin {
 
     @Subscribe
     public void onPlayerChanged(PlayerChanged event) {
-        // We only care about ourselves
-        if (event.getPlayer().getId() != client.getLocalPlayer().getId()) {
+        // We only care about ourselves (the local player isn't set yet right after logging in or hopping)
+        Player localPlayer = client.getLocalPlayer();
+        if (localPlayer == null || event.getPlayer() != localPlayer) {
             return;
         }
 
