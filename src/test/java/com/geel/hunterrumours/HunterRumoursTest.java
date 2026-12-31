@@ -3,9 +3,16 @@ package com.geel.hunterrumours;
 import com.geel.hunterrumours.enums.Rumour;
 import org.junit.Test;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.fail;
 
 public class HunterRumoursTest {
+    @Test
+    public void pricklyKebbitMatchesBothWholeXpDrops() {
+        // A deadfall awards 147.2 Hunter XP, but StatChanged reports whole XP totals.
+        assertArrayEquals(new int[]{147, 148}, Rumour.PRICKLY_KEBBIT.getTargetCreature().getPossibleXpDrops());
+    }
+
     @Test
     public void hunterRumoursTests() {
         for (final Rumour rumour : Rumour.values()) {
