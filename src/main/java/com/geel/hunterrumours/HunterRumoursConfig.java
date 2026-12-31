@@ -39,8 +39,8 @@ public interface HunterRumoursConfig extends Config {
     String worldMapSection = "worldMapSection";
 
     @ConfigSection(
-            name = "Preferred Locations",
-            description = "Configure the preferred hunting location for each creature.",
+            name = "Sidebar and Locations",
+            description = "Show the blocklist helper and choose preferred hunting locations.",
             position = 4
     )
     String preferredLocationsSection = "preferredLocationsSection";

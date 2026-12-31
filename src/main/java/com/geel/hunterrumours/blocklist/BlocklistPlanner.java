@@ -12,22 +12,36 @@ public final class BlocklistPlanner
     public BlocklistPlan plan(CustomBlocklist list, Map<Hunter, Rumour> observed)
     {
         List<BlocklistPlan.Row> rows = new ArrayList<>();
-        Rumour activeObserved = value(observed, list.getActiveHunter());
-        rows.add(new BlocklistPlan.Row(list.getActiveHunter(), Rumour.NONE, activeObserved,
-                BlocklistPlan.Row.Status.ACTIVE));
+        Hunter active = list.getActiveHunter();
+        Rumour activeObserved = value(observed, active);
+        rows.add(new BlocklistPlan.Row(active, Rumour.NONE, activeObserved, BlocklistPlan.Row.Status.ACTIVE));
 
         BlocklistPlan.Row next = null;
+        String conflict = null;
         for (Map.Entry<Hunter, Rumour> entry : list.getBlocks().entrySet())
         {
             Hunter holder = entry.getKey();
             Rumour desired = entry.getValue();
             Rumour actual = value(observed, holder);
             BlocklistPlan.Row.Status status;
-            if (actual == Rumour.NONE)
+            Hunter other = otherHolder(observed, holder, desired);
+            if (other != Hunter.NONE)
+            {
+                status = BlocklistPlan.Row.Status.CONFLICT;
+                if (conflict == null)
+                {
+                    conflict = actual == desired
+                            ? "Check " + other.getCommonName() + " and " + holder.getCommonName()
+                                + ". Both show " + desired.getName() + "."
+                            : "Check " + other.getCommonName() + ". Finish " + desired.getName()
+                                + " there before trying to get it from " + holder.getCommonName() + ".";
+                }
+            }
+            else if (actual == Rumour.NONE)
             {
                 status = BlocklistPlan.Row.Status.UNKNOWN;
             }
-            else if (HunterAssignments.canonical(actual) == HunterAssignments.canonical(desired))
+            else if (actual == desired)
             {
                 status = BlocklistPlan.Row.Status.COMPLETE;
             }
@@ -43,23 +57,45 @@ public final class BlocklistPlanner
             }
         }
 
+        if (conflict != null)
+        {
+            return new BlocklistPlan(rows, false, conflict);
+        }
+
         if (next == null)
         {
-            return new BlocklistPlan(rows, true,
-                    "Blocklist ready. Use " + list.getActiveHunter().getCommonName() + " for active rumours.");
+            if (activeObserved == Rumour.NONE)
+            {
+                return new BlocklistPlan(rows, false, "Check " + active.getCommonName() + "'s current rumour.");
+            }
+            return new BlocklistPlan(rows, true, "Tracked rumours match. Verify any individual resets before using "
+                    + active.getCommonName() + ".");
         }
         if (next.getStatus() == BlocklistPlan.Row.Status.UNKNOWN)
         {
             return new BlocklistPlan(rows, false, "Check " + next.getHunter().getCommonName()
-                    + "'s current rumour. Target: " + next.getDesired().getName() + ".");
+                    + "'s current rumour. Aim for " + next.getDesired().getName() + ".");
         }
-        return new BlocklistPlan(rows, false, "Use " + next.getHunter().getCommonName()
+        return new BlocklistPlan(rows, false, "Complete rumours for " + next.getHunter().getCommonName()
                 + " until they assign " + next.getDesired().getName() + ".");
+    }
+
+    // A target held by another hunter cannot be assigned again until released.
+    private static Hunter otherHolder(Map<Hunter, Rumour> observed, Hunter holder, Rumour target)
+    {
+        for (Hunter other : Hunter.allValues())
+        {
+            if (other != holder && value(observed, other) == target)
+            {
+                return other;
+            }
+        }
+        return Hunter.NONE;
     }
 
     private static Rumour value(Map<Hunter, Rumour> observed, Hunter hunter)
     {
         Rumour value = observed == null ? null : observed.get(hunter);
-        return value == null ? Rumour.NONE : value;
+        return value == null ? Rumour.NONE : HunterAssignments.canonical(value);
     }
 }

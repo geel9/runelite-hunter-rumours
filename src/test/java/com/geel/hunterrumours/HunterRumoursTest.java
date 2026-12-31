@@ -1,5 +1,6 @@
 package com.geel.hunterrumours;
 
+import com.geel.hunterrumours.enums.Hunter;
 import com.geel.hunterrumours.enums.Rumour;
 import org.junit.Test;
 
@@ -42,9 +43,8 @@ public class HunterRumoursTest {
                 fail("Rumour (" + rumour.getName() + ")" + " has no possible xp drops");
             }
 
-            // Should be at least one of these
-            if (!rumour.isAdept() && !rumour.isExpert() && !rumour.isMaster() && !rumour.isNovice()) {
-                fail("Rumour (" + rumour.getName() + ")" + " should be adept, novice, master or expert, cannot select none");
+            if (!rumour.getHunters().contains(Hunter.NOVICE_GILMAN) || rumour.getHunters().contains(Hunter.NONE)) {
+                fail("Invalid assignment pool for " + rumour.getName());
             }
 
             // Cannot have a null (unset) trap

@@ -3,12 +3,14 @@ package com.geel.hunterrumours.blocklist;
 import com.geel.hunterrumours.enums.Hunter;
 import com.geel.hunterrumours.enums.Rumour;
 import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 
-import java.util.Arrays;
-import java.util.HashSet;
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -18,8 +20,7 @@ public final class BlocklistCodec
 {
     public static final String FORMAT = "hunter-rumours-blocklist";
     public static final int MAX_IMPORT_LENGTH = 32_768;
-    private static final Set<String> FIELDS = new HashSet<>(Arrays.asList(
-            "format", "version", "id", "name", "activeHunter", "blocks"));
+    private static final Set<String> FIELDS = Set.of("format", "version", "name", "activeHunter", "blocks");
     private static final Gson GSON = new Gson();
 
     public String exportList(CustomBlocklist list)
@@ -73,77 +74,76 @@ public final class BlocklistCodec
             throw new IllegalArgumentException("Blocklist JSON is too large");
         }
 
-        try
+        // Read the two objects directly. A JSON tree would silently overwrite duplicate names.
+        try (JsonReader reader = new JsonReader(new StringReader(json)))
         {
-            JsonElement parsed = new JsonParser().parse(json);
-            if (!parsed.isJsonObject())
+            Map<String, String> fields = new HashMap<>();
+            Map<Hunter, Rumour> blocks = new EnumMap<>(Hunter.class);
+            reader.beginObject();
+            while (reader.hasNext())
             {
-                throw new IllegalArgumentException("Blocklist JSON must be an object");
-            }
-            JsonObject root = parsed.getAsJsonObject();
-            for (String field : root.keySet())
-            {
-                if (!FIELDS.contains(field))
+                String field = reader.nextName();
+                if (!FIELDS.contains(field) && !(requireId && field.equals("id")))
                 {
                     throw new IllegalArgumentException("Unknown blocklist field: " + field);
                 }
+                if (fields.containsKey(field))
+                {
+                    throw new IllegalArgumentException("Duplicate blocklist field: " + field);
+                }
+                if (field.equals("blocks"))
+                {
+                    fields.put(field, "");
+                    reader.beginObject();
+                    while (reader.hasNext())
+                    {
+                        Hunter holder = Hunter.valueOf(reader.nextName());
+                        Rumour target = Rumour.valueOf(readString(reader, "rumour"));
+                        if (blocks.put(holder, target) != null)
+                        {
+                            throw new IllegalArgumentException("Duplicate block for " + holder.getCommonName());
+                        }
+                    }
+                    reader.endObject();
+                }
+                else if (field.equals("version"))
+                {
+                    if (reader.peek() != JsonToken.NUMBER
+                            || !Integer.toString(CustomBlocklist.CURRENT_VERSION).equals(reader.nextString()))
+                    {
+                        throw new IllegalArgumentException("Unsupported blocklist version");
+                    }
+                    fields.put(field, "");
+                }
+                else
+                {
+                    fields.put(field, readString(reader, field));
+                }
             }
-            if (!FORMAT.equals(string(root, "format")))
+            reader.endObject();
+            if (reader.peek() != JsonToken.END_DOCUMENT || !fields.keySet().containsAll(FIELDS))
+            {
+                throw new IllegalArgumentException("Expected one complete blocklist");
+            }
+            if (!FORMAT.equals(fields.get("format")))
             {
                 throw new IllegalArgumentException("This is not a Hunter Rumours blocklist");
             }
-            int version = integer(root, "version");
-            String id = requireId ? string(root, "id") : UUID.randomUUID().toString();
-            Hunter active = Hunter.valueOf(string(root, "activeHunter"));
-            JsonObject blockJson = object(root, "blocks");
-            Map<Hunter, Rumour> blocks = new java.util.EnumMap<>(Hunter.class);
-            for (Map.Entry<String, JsonElement> entry : blockJson.entrySet())
-            {
-                if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isString())
-                {
-                    throw new IllegalArgumentException("Block values must be rumour ids");
-                }
-                blocks.put(Hunter.valueOf(entry.getKey()), Rumour.valueOf(entry.getValue().getAsString()));
-            }
-            return new CustomBlocklist(version, id, string(root, "name"), active, blocks);
+            String id = requireId ? fields.get("id") : UUID.randomUUID().toString();
+            return new CustomBlocklist(id, fields.get("name"), Hunter.valueOf(fields.get("activeHunter")), blocks);
         }
-        catch (IllegalArgumentException ex)
-        {
-            throw ex;
-        }
-        catch (RuntimeException ex)
+        catch (IOException | IllegalStateException ex)
         {
             throw new IllegalArgumentException("Invalid blocklist JSON", ex);
         }
     }
 
-    private static String string(JsonObject object, String field)
+    private static String readString(JsonReader reader, String field) throws IOException
     {
-        JsonElement value = object.get(field);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString())
+        if (reader.peek() != JsonToken.STRING)
         {
-            throw new IllegalArgumentException("Missing or invalid " + field);
+            throw new IllegalArgumentException("Expected a text value for " + field);
         }
-        return value.getAsString();
-    }
-
-    private static int integer(JsonObject object, String field)
-    {
-        JsonElement value = object.get(field);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-        {
-            throw new IllegalArgumentException("Missing or invalid " + field);
-        }
-        return value.getAsInt();
-    }
-
-    private static JsonObject object(JsonObject object, String field)
-    {
-        JsonElement value = object.get(field);
-        if (value == null || !value.isJsonObject())
-        {
-            throw new IllegalArgumentException("Missing or invalid " + field);
-        }
-        return value.getAsJsonObject();
+        return reader.nextString();
     }
 }

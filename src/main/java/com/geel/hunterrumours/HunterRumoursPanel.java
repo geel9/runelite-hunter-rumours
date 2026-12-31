@@ -16,8 +16,8 @@ public class HunterRumoursPanel extends PluginPanel
         super(false);
         setLayout(new BorderLayout());
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Blocklists", blocklistPanel);
-        tabs.addTab("Locations", locationsPanel);
+        tabs.addTab("Blocklists", blocklistPanel.getWrappedPanel());
+        tabs.addTab("Locations", locationsPanel.getWrappedPanel());
         add(tabs, BorderLayout.CENTER);
     }
 }

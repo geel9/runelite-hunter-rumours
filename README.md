@@ -7,4 +7,8 @@ This plugin tracks your current rumour, as well as the current Rumour for each h
 
 ## Blocklist Helper
 
-The sidebar includes four recommended blocklist presets and a custom builder. Custom lists are saved per active hunter, can be named and edited, and can be shared as exported JSON. The helper compares the selected list with tracked rumours and tells you which hunter to check or reroll next.
+Open **Hunter Rumours → Blocklists** and choose one of four [Wiki presets](https://oldschool.runescape.wiki/w/Special:PermanentLink/15326217#Recommended_block_lists) or build a custom list. Pick the hunter you want to use for active rumours, then choose which rumours the other hunters should hold. The helper compares your plan with tracked assignments and suggests who to check next.
+
+The helper only knows what the plugin has observed. A matching rumour after an individual reset may not count as a block. Get two consecutive rumours from that hunter, and keep Gilman's old rumour to avoid resetting every block.
+
+Named lists are shared across accounts in the same RuneLite profile. Each account remembers its own selection. **Export** copies one saved list as JSON. **Import** lets you review the assignments and rename the list before saving it. Neither changes your tracked rumours.

@@ -9,9 +9,30 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 public class CustomBlocklistTest
 {
+    @Test
+    public void customPlansAccountForMothAndWolfRequirements()
+    {
+        CustomBlocklist moth = CustomBlocklist.create("Moth", Hunter.ADEPT_CERVUS,
+                Map.of(Hunter.NOVICE_GILMAN, Rumour.SUNLIGHT_MOTH));
+        assertEquals(75, moth.minimumLevel());
+        CustomBlocklist wolf = CustomBlocklist.create("Wolf", Hunter.MASTER_WOLF,
+                Map.of(Hunter.EXPERT_TECO, Rumour.HERBIBOAR));
+        assertEquals(91, wolf.minimumLevel());
+        assertTrue(wolf.requirements().contains("At First Light"));
+        assertTrue(wolf.requirements().contains("Bone Voyage"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsDuplicateRedChinchompaAliases()
+    {
+        CustomBlocklist.create("No duplicates", Hunter.MASTER_WOLF,
+                Map.of(Hunter.NOVICE_GILMAN, Rumour.RED_CHINCHOMPA, Hunter.ADEPT_CERVUS, Rumour.RED_CHINCHOMPA_2));
+    }
+
     @Test
     public void createsAndEditsAValidCervusList()
     {

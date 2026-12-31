@@ -25,7 +25,7 @@ public final class BlocklistPlan
     @AllArgsConstructor
     public static final class Row
     {
-        public enum Status { COMPLETE, UNKNOWN, NEEDS_REROLL, ACTIVE }
+        public enum Status { COMPLETE, UNKNOWN, NEEDS_REROLL, CONFLICT, ACTIVE }
 
         private final Hunter hunter;
         private final Rumour desired;

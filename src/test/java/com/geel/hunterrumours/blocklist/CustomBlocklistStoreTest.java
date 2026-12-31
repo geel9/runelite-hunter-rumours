@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -48,7 +49,21 @@ public class CustomBlocklistStoreTest
 
         assertEquals(1, store.list(Hunter.ADEPT_CERVUS).size());
         assertEquals(1, store.list(Hunter.EXPERT_TECO).size());
+        CustomBlocklist imported = store.importList(store.exportList(cervus));
+        try
+        {
+            store.save(imported);
+            fail("Import overwrote an existing list");
+        }
+        catch (IllegalArgumentException expected)
+        {
+            assertEquals(cervus.getId(), store.list(Hunter.ADEPT_CERVUS).get(0).getId());
+        }
+        store.save(imported.edited("Backup", imported.getBlocks()));
+        assertEquals(2, store.list(Hunter.ADEPT_CERVUS).size());
         store.delete(cervus);
+        assertEquals("Backup", store.list(Hunter.ADEPT_CERVUS).get(0).getName());
+        store.delete(imported);
         assertEquals(0, store.list(Hunter.ADEPT_CERVUS).size());
         assertEquals(1, store.list(Hunter.EXPERT_TECO).size());
     }

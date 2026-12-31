@@ -7,7 +7,6 @@ import net.runelite.client.config.ConfigManager;
 import javax.inject.Inject;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,14 +32,8 @@ public class CustomBlocklistStore
 
     public List<CustomBlocklist> list(Hunter activeHunter)
     {
-        String index = configManager.getConfiguration(HunterRumoursConfig.GROUP, indexKey(activeHunter));
-        if (index == null || index.trim().isEmpty())
-        {
-            return Collections.emptyList();
-        }
-
         List<CustomBlocklist> result = new ArrayList<>();
-        for (String id : index.split(","))
+        for (String id : ids(activeHunter))
         {
             String json = configManager.getConfiguration(HunterRumoursConfig.GROUP, VALUE_PREFIX + id);
             if (json == null)
@@ -50,7 +43,7 @@ public class CustomBlocklistStore
             try
             {
                 CustomBlocklist list = codec.deserialize(json);
-                if (list.getActiveHunter() == activeHunter)
+                if (list.getId().equals(id) && list.getActiveHunter() == activeHunter)
                 {
                     result.add(list);
                 }

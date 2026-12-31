@@ -11,11 +11,13 @@ import com.geel.hunterrumours.enums.Rumour;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.PluginPanel;
 
 import javax.inject.Inject;
-import javax.swing.BorderFactory;
+import javax.inject.Singleton;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -36,14 +38,22 @@ import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
+import static com.geel.hunterrumours.HunterRumoursConfig.GROUP;
+
 /** Editor and live setup guide for preset and named custom blocklists. */
-public class BlocklistPanel extends JPanel
+@Singleton
+public class BlocklistPanel extends PluginPanel
 {
+    private static final String MODE_KEY = "blocklist.mode";
+    private static final String PRESET_KEY = "blocklist.preset";
+    private static final String PRESET_HUNTER_KEY = "blocklist.presetHunter";
     private static final String SELECTED_LIST_KEY = "blocklist.selected";
     private static final String SELECTED_HUNTER_KEY = "blocklist.selectedHunter";
-    private static final Color MUTED = new Color(170, 170, 170);
+    private static final Color MUTED = new Color(185, 185, 185);
+    private static final Color GOLD = new Color(234, 184, 82);
 
     private enum Mode
     {
@@ -67,9 +77,10 @@ public class BlocklistPanel extends JPanel
     private final JPanel blockFields = verticalPanel();
     private final JPanel customEditor = verticalPanel();
     private final JPanel progress = verticalPanel();
-    private final JLabel nextAction = new JLabel();
+    private final JLabel nextAction = text("", GOLD);
     private final Map<Hunter, JComboBox<RumourChoice>> blockChoices = new EnumMap<>(Hunter.class);
     private Map<Hunter, Rumour> observed = new EnumMap<>(Hunter.class);
+    private int hunterLevel;
     private boolean syncing;
 
     @Inject
@@ -78,19 +89,14 @@ public class BlocklistPanel extends JPanel
         this.store = store;
         this.configManager = configManager;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(ColorScheme.DARK_GRAY_COLOR);
-        setBorder(new EmptyBorder(8, 8, 8, 8));
+        getScrollPane().getVerticalScrollBar().setUnitIncrement(32);
+        setComboRenderer(activeHunter);
+        setComboRenderer(presetHunter);
 
-        JLabel title = new JLabel("BLOCKLIST HELPER");
-        title.setForeground(Color.WHITE);
-        title.setFont(FontManager.getRunescapeBoldFont().deriveFont(14f));
-        add(title);
-        add(text("Choose a preset or build a named list, then follow the next action."));
-        add(gap());
+        add(heading("BLOCKLIST HELPER"));
         add(field("Mode", mode));
         add(presetField);
         add(presetHunterField);
-
         customEditor.add(field("Active hunter", activeHunter));
         customEditor.add(field("Saved list", savedLists));
         customEditor.add(field("Name", name));
@@ -98,132 +104,168 @@ public class BlocklistPanel extends JPanel
         customEditor.add(buttonRow());
         add(customEditor);
 
-        add(gap());
-        JLabel progressTitle = new JLabel("CURRENT SETUP");
-        progressTitle.setForeground(Color.WHITE);
-        progressTitle.setFont(FontManager.getRunescapeBoldFont());
-        add(progressTitle);
-        add(progress);
-        nextAction.setForeground(new Color(214, 163, 62));
+        add(Box.createVerticalStrut(8));
+        add(heading("NEXT STEP"));
         add(nextAction);
+        add(Box.createVerticalStrut(8));
+        add(progress);
+        add(text("Keep Gilman's old rumour to avoid resetting all blocks. After an individual reset, "
+                + "get two consecutive rumours from the same hunter.", MUTED));
 
+        rebuildPresetHunters(null);
+        rebuildBlockFields(Map.of());
+        updateMode();
         installListeners();
-        setComboRenderer(activeHunter);
-        setComboRenderer(presetHunter);
-        mode.setSelectedItem(Mode.PRESET);
-        rebuildPresetHunters();
-        rebuildMode();
     }
 
-    public void refresh(Map<Hunter, Rumour> hunterRumours)
+    void refresh(Map<Hunter, Rumour> hunterRumours, int level)
     {
-        observed = new EnumMap<>(Hunter.class);
-        if (hunterRumours != null)
+        Map<Hunter, Rumour> snapshot = Map.copyOf(hunterRumours);
+        SwingUtilities.invokeLater(() ->
         {
-            observed.putAll(hunterRumours);
+            if (level != hunterLevel || !observed.equals(snapshot))
+            {
+                observed = snapshot;
+                hunterLevel = level;
+                renderPlan();
+            }
+        });
+    }
+
+    void reloadSelection()
+    {
+        SwingUtilities.invokeLater(() ->
+        {
+            syncing = true;
+            Mode selectedMode = configManager.getRSProfileConfiguration(GROUP, MODE_KEY, Mode.class);
+            mode.setSelectedItem(selectedMode == null ? Mode.PRESET : selectedMode);
+            BlocklistPreset selected = configManager.getRSProfileConfiguration(GROUP, PRESET_KEY, BlocklistPreset.class);
+            preset.setSelectedItem(selected == null ? BlocklistPreset.ADEPT_CERVUS : selected);
+            rebuildPresetHunters(configManager.getRSProfileConfiguration(GROUP, PRESET_HUNTER_KEY, Hunter.class));
+            Hunter hunter = configManager.getRSProfileConfiguration(GROUP, SELECTED_HUNTER_KEY, Hunter.class);
+            activeHunter.setSelectedItem(hunter == null || hunter == Hunter.NONE ? Hunter.MASTER_WOLF : hunter);
+            reloadLibrary(configManager.getRSProfileConfiguration(GROUP, SELECTED_LIST_KEY));
+            syncing = false;
+            updateMode();
+        });
+    }
+
+    private void saveSelection()
+    {
+        if (configManager.getRSProfileKey() == null)
+        {
+            return;
         }
-        SwingUtilities.invokeLater(this::renderPlan);
+        configManager.setRSProfileConfiguration(GROUP, MODE_KEY, mode.getSelectedItem());
+        if (mode.getSelectedItem() == Mode.PRESET)
+        {
+            configManager.setRSProfileConfiguration(GROUP, PRESET_KEY, preset.getSelectedItem());
+            configManager.setRSProfileConfiguration(GROUP, PRESET_HUNTER_KEY, presetHunter.getSelectedItem());
+        }
+        else
+        {
+            configManager.setRSProfileConfiguration(GROUP, SELECTED_HUNTER_KEY, activeHunter.getSelectedItem());
+            CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
+            if (selected == null)
+            {
+                configManager.unsetRSProfileConfiguration(GROUP, SELECTED_LIST_KEY);
+            }
+            else
+            {
+                configManager.setRSProfileConfiguration(GROUP, SELECTED_LIST_KEY, selected.getId());
+            }
+        }
     }
 
     private void installListeners()
     {
-        mode.addActionListener(event -> rebuildMode());
-        preset.addActionListener(event -> {
-            rebuildPresetHunters();
-            renderPlan();
-        });
-        presetHunter.addActionListener(event -> renderPlan());
-        activeHunter.addActionListener(event -> {
+        mode.addActionListener(event ->
+        {
             if (!syncing)
             {
-                configManager.setRSProfileConfiguration(HunterRumoursConfig.GROUP,
-                        SELECTED_HUNTER_KEY, activeHunter.getSelectedItem());
-                reloadLibrary(null);
-                rebuildBlockFields(null);
-                renderPlan();
+                updateMode();
+                saveSelection();
             }
         });
-        savedLists.addActionListener(event -> {
+        preset.addActionListener(event ->
+        {
+            if (!syncing)
+            {
+                rebuildPresetHunters((Hunter) presetHunter.getSelectedItem());
+                updateMode();
+                saveSelection();
+            }
+        });
+        presetHunter.addActionListener(event ->
+        {
+            if (!syncing)
+            {
+                renderPlan();
+                saveSelection();
+            }
+        });
+        activeHunter.addActionListener(event ->
+        {
+            if (!syncing)
+            {
+                reloadLibrary(null);
+                saveSelection();
+            }
+        });
+        savedLists.addActionListener(event ->
+        {
             if (!syncing)
             {
                 loadSelectedList();
+                saveSelection();
             }
         });
     }
 
-    private JPanel buttonRow()
-    {
-        JPanel buttons = new JPanel(new GridLayout(0, 2, 4, 4));
-        buttons.setOpaque(false);
-        addButton(buttons, "New", event -> newList());
-        addButton(buttons, "Save", event -> saveList());
-        addButton(buttons, "Save copy", event -> saveCopy());
-        addButton(buttons, "Delete", event -> deleteList());
-        addButton(buttons, "Import", event -> importList());
-        addButton(buttons, "Export", event -> exportList());
-        return buttons;
-    }
-
-    private void rebuildMode()
+    private void updateMode()
     {
         boolean custom = mode.getSelectedItem() == Mode.CUSTOM;
         presetField.setVisible(!custom);
-        presetHunterField.setVisible(!custom);
+        presetHunterField.setVisible(!custom && presetHunter.getItemCount() > 1);
         customEditor.setVisible(custom);
-        if (custom)
-        {
-            restoreActiveHunter();
-            reloadLibrary(selectedListId());
-            if (savedLists.getSelectedItem() == null)
-            {
-                rebuildBlockFields(null);
-            }
-        }
-        revalidate();
-        repaint();
         renderPlan();
+    }
+
+    private void rebuildPresetHunters(Hunter previous)
+    {
+        BlocklistPreset selected = (BlocklistPreset) preset.getSelectedItem();
+        List<Hunter> hunters = selected.getActiveHunters();
+        DefaultComboBoxModel<Hunter> model = new DefaultComboBoxModel<>(hunters.toArray(new Hunter[0]));
+        if (previous != null && hunters.contains(previous))
+        {
+            model.setSelectedItem(previous);
+        }
+        presetHunter.setModel(model);
     }
 
     private void reloadLibrary(String selectId)
     {
-        syncing = true;
-        savedLists.removeAllItems();
         Hunter hunter = (Hunter) activeHunter.getSelectedItem();
+        DefaultComboBoxModel<CustomBlocklist> model = new DefaultComboBoxModel<>();
         CustomBlocklist selected = null;
         for (CustomBlocklist list : store.list(hunter))
         {
-            savedLists.addItem(list);
+            model.addElement(list);
             if (list.getId().equals(selectId))
             {
                 selected = list;
             }
         }
-        savedLists.setSelectedItem(selected);
-        syncing = false;
-        if (selected != null)
-        {
-            loadList(selected);
-        }
+        model.setSelectedItem(selected);
+        savedLists.setModel(model);
+        loadSelectedList();
     }
 
     private void loadSelectedList()
     {
         CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
-        if (selected == null)
-        {
-            return;
-        }
-        loadList(selected);
-        configManager.setRSProfileConfiguration(HunterRumoursConfig.GROUP, SELECTED_LIST_KEY, selected.getId());
-    }
-
-    private void loadList(CustomBlocklist list)
-    {
-        syncing = true;
-        activeHunter.setSelectedItem(list.getActiveHunter());
-        name.setText(list.getName());
-        rebuildBlockFields(list.getBlocks());
-        syncing = false;
+        name.setText(selected == null ? "" : selected.getName());
+        rebuildBlockFields(selected == null ? Map.of() : selected.getBlocks());
         renderPlan();
     }
 
@@ -240,11 +282,12 @@ public class BlocklistPanel extends JPanel
             {
                 choice.addItem(new RumourChoice(rumour));
             }
-            if (selections != null && selections.containsKey(holder))
+            if (selections.containsKey(holder))
             {
                 choice.setSelectedItem(new RumourChoice(selections.get(holder)));
             }
-            choice.addActionListener(event -> {
+            choice.addActionListener(event ->
+            {
                 if (!syncing)
                 {
                     removeDuplicateSelection(holder, choice);
@@ -255,28 +298,46 @@ public class BlocklistPanel extends JPanel
             blockFields.add(field(holder.getCommonName(), choice));
         }
         blockFields.revalidate();
-        blockFields.repaint();
+    }
+
+    private JPanel buttonRow()
+    {
+        JPanel buttons = new JPanel(new GridLayout(0, 2, 4, 4));
+        buttons.setOpaque(false);
+        buttons.setAlignmentX(LEFT_ALIGNMENT);
+        addButton(buttons, "New", event -> newList());
+        addButton(buttons, "Save", event -> saveList(false));
+        addButton(buttons, "Save copy", event -> saveList(true));
+        addButton(buttons, "Delete", event -> deleteList());
+        addButton(buttons, "Import", event -> importList());
+        addButton(buttons, "Export", event -> exportList());
+        return buttons;
     }
 
     private void newList()
     {
-        savedLists.setSelectedItem(null);
-        name.setText("");
-        rebuildBlockFields(null);
-        renderPlan();
+        reloadLibrary(null);
+        saveSelection();
     }
 
-    private void saveList()
+    private void saveList(boolean copy)
     {
         try
         {
             CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
-            CustomBlocklist list = selected == null
-                    ? CustomBlocklist.create(name.getText(), (Hunter) activeHunter.getSelectedItem(), selectedBlocks())
-                    : selected.edited(name.getText(), selectedBlocks());
-            store.save(list);
-            configManager.setRSProfileConfiguration(HunterRumoursConfig.GROUP, SELECTED_LIST_KEY, list.getId());
-            reloadLibrary(list.getId());
+            String listName = name.getText();
+            if (copy && selected != null && selected.getName().equalsIgnoreCase(listName.trim()))
+            {
+                listName = JOptionPane.showInputDialog(this, "Name the copy", listName + " copy");
+                if (listName == null)
+                {
+                    return;
+                }
+            }
+            CustomBlocklist list = selected == null || copy
+                    ? CustomBlocklist.create(listName, (Hunter) activeHunter.getSelectedItem(), selectedBlocks())
+                    : selected.edited(listName, selectedBlocks());
+            saveAndSelect(list);
         }
         catch (IllegalArgumentException ex)
         {
@@ -284,17 +345,14 @@ public class BlocklistPanel extends JPanel
         }
     }
 
-    private void saveCopy()
+    private void saveAndSelect(CustomBlocklist list)
     {
-        CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
-        if (selected == null)
-        {
-            saveList();
-            return;
-        }
-        name.setText(selected.getName() + " copy");
-        savedLists.setSelectedItem(null);
-        saveList();
+        store.save(list);
+        syncing = true;
+        activeHunter.setSelectedItem(list.getActiveHunter());
+        syncing = false;
+        reloadLibrary(list.getId());
+        saveSelection();
     }
 
     private void deleteList()
@@ -310,50 +368,68 @@ public class BlocklistPanel extends JPanel
         {
             store.delete(selected);
             reloadLibrary(null);
-            newList();
+            saveSelection();
         }
     }
 
     private void exportList()
     {
         CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
-        if (selected == null)
+        if (selected == null || !selected.getName().equals(name.getText().trim())
+                || !selected.getBlocks().equals(selectedBlocks()))
         {
-            showError("Save the blocklist before exporting it");
+            showError("Save your changes before exporting the blocklist.");
             return;
         }
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
-                new StringSelection(store.exportList(selected)), null);
-        JOptionPane.showMessageDialog(this, "Copied '" + selected.getName() + "' to the clipboard.");
+        try
+        {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
+                    new StringSelection(store.exportList(selected)), null);
+            JOptionPane.showMessageDialog(this, "Copied '" + selected.getName() + "' to the clipboard.");
+        }
+        catch (IllegalStateException ex)
+        {
+            showError("The clipboard is busy. Please try again.");
+        }
     }
 
     private void importList()
     {
         JTextArea input = new JTextArea(12, 34);
-        int answer = JOptionPane.showConfirmDialog(this, new JScrollPane(input),
-                "Paste a blocklist", JOptionPane.OK_CANCEL_OPTION);
-        if (answer != JOptionPane.OK_OPTION)
+        input.setLineWrap(true);
+        if (JOptionPane.showConfirmDialog(this, new JScrollPane(input),
+                "Paste a blocklist", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION)
         {
             return;
         }
+        CustomBlocklist imported;
         try
         {
-            CustomBlocklist imported = store.importList(input.getText());
-            String preview = "Name: " + imported.getName() + "\nActive hunter: "
-                    + imported.getActiveHunter().getCommonName() + "\nBlocks: " + imported.getBlocks().size();
-            if (JOptionPane.showConfirmDialog(this, preview, "Import blocklist",
-                    JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION)
-            {
-                return;
-            }
-            store.save(imported);
-            mode.setSelectedItem(Mode.CUSTOM);
-            activeHunter.setSelectedItem(imported.getActiveHunter());
-            reloadLibrary(imported.getId());
+            imported = store.importList(input.getText());
         }
         catch (IllegalArgumentException ex)
         {
             showError(ex.getMessage());
+            return;
+        }
+
+        StringBuilder preview = new StringBuilder("Active hunter — " + imported.getActiveHunter().getCommonName());
+        imported.getBlocks().forEach((hunter, rumour) -> preview.append("\n")
+                .append(hunter.getCommonName()).append(" — ").append(rumour.getName()));
+        JTextField importName = new JTextField(imported.getName(), 24);
+        Object[] fields = { preview.toString(), "Save as", importName };
+        while (JOptionPane.showConfirmDialog(this, fields, "Import blocklist",
+                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION)
+        {
+            try
+            {
+                saveAndSelect(imported.edited(importName.getText(), imported.getBlocks()));
+                return;
+            }
+            catch (IllegalArgumentException ex)
+            {
+                showError(ex.getMessage());
+            }
         }
     }
 
@@ -389,111 +465,75 @@ public class BlocklistPanel extends JPanel
         syncing = false;
     }
 
-    private void rebuildPresetHunters()
-    {
-        Hunter previous = (Hunter) presetHunter.getSelectedItem();
-        presetHunter.removeAllItems();
-        BlocklistPreset selected = (BlocklistPreset) preset.getSelectedItem();
-        if (selected == null)
-        {
-            return;
-        }
-        for (Hunter hunter : selected.getActiveHunters())
-        {
-            presetHunter.addItem(hunter);
-        }
-        if (selected.getActiveHunters().contains(previous))
-        {
-            presetHunter.setSelectedItem(previous);
-        }
-    }
-
-    private CustomBlocklist currentList()
-    {
-        try
-        {
-            if (mode.getSelectedItem() == Mode.PRESET)
-            {
-                BlocklistPreset selected = (BlocklistPreset) preset.getSelectedItem();
-                Hunter hunter = (Hunter) presetHunter.getSelectedItem();
-                return selected == null || hunter == null ? null : selected.resolve(hunter, observed);
-            }
-            CustomBlocklist selected = (CustomBlocklist) savedLists.getSelectedItem();
-            if (selected != null)
-            {
-                return selected.edited(name.getText(), selectedBlocks());
-            }
-            if (name.getText().trim().isEmpty() || selectedBlocks().isEmpty())
-            {
-                return null;
-            }
-            return CustomBlocklist.create(name.getText(), (Hunter) activeHunter.getSelectedItem(), selectedBlocks());
-        }
-        catch (IllegalArgumentException ex)
-        {
-            return null;
-        }
-    }
-
     private void renderPlan()
     {
         progress.removeAll();
-        CustomBlocklist list = currentList();
-        if (list == null)
+        boolean custom = mode.getSelectedItem() == Mode.CUSTOM;
+        BlocklistPreset selected = (BlocklistPreset) preset.getSelectedItem();
+        CustomBlocklist list = custom
+                ? new CustomBlocklist("preview", "Preview", (Hunter) activeHunter.getSelectedItem(), selectedBlocks())
+                : selected.resolve((Hunter) presetHunter.getSelectedItem(), observed);
+
+        if (list.getBlocks().isEmpty())
         {
-            nextAction.setText("Create or choose a blocklist.");
+            nextAction.setText(wrap(blockChoices.isEmpty()
+                    ? "Gilman has no other hunters at his tier or below."
+                    : "Choose a rumour to block, or open a saved list."));
         }
         else
         {
             BlocklistPlan plan = planner.plan(list, observed);
+            int level = list.minimumLevel();
+            boolean locked = hunterLevel > 0 && hunterLevel < level;
+            nextAction.setText(wrap(locked ? "Locked until Hunter level " + level + "." : plan.getNextAction()));
+            progress.add(heading("CURRENT SETUP"));
             for (BlocklistPlan.Row row : plan.getRows())
             {
-                if (row.getStatus() == BlocklistPlan.Row.Status.ACTIVE)
-                {
-                    progress.add(text(row.getHunter().getCommonName() + ": active hunter"));
-                }
-                else
-                {
-                    progress.add(text(row.getHunter().getCommonName() + ": " + row.getDesired().getName()
-                            + " [" + row.getStatus().name().toLowerCase().replace('_', ' ') + "]"));
-                }
+                progress.add(rowPanel(row));
+                progress.add(Box.createVerticalStrut(4));
             }
-            nextAction.setText("<html>" + plan.getNextAction() + "</html>");
+            String requirements = list.requirements();
+            if (!requirements.isEmpty())
+            {
+                progress.add(text(requirements, MUTED));
+                progress.add(Box.createVerticalStrut(4));
+            }
         }
         progress.revalidate();
-        progress.repaint();
+        revalidate();
+        repaint();
     }
 
-    private String selectedListId()
+    private static JPanel rowPanel(BlocklistPlan.Row row)
     {
-        try
+        JPanel panel = verticalPanel();
+        panel.setOpaque(true);
+        panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+        panel.setBorder(new EmptyBorder(4, 6, 5, 6));
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setAlignmentX(LEFT_ALIGNMENT);
+        header.add(heading(row.getHunter().getCommonName()), BorderLayout.WEST);
+        String status;
+        switch (row.getStatus())
         {
-            return configManager.getRSProfileConfiguration(HunterRumoursConfig.GROUP,
-                    SELECTED_LIST_KEY, String.class);
+            case ACTIVE: status = "Active"; break;
+            case COMPLETE: status = "Match"; break;
+            case CONFLICT: status = "Conflict"; break;
+            case NEEDS_REROLL: status = "Reroll"; break;
+            default: status = "Check";
         }
-        catch (RuntimeException ex)
+        JLabel state = new JLabel(status);
+        state.setFont(FontManager.getRunescapeFont());
+        state.setForeground(row.getStatus() == BlocklistPlan.Row.Status.COMPLETE ? new Color(129, 199, 144) : GOLD);
+        header.add(state, BorderLayout.EAST);
+        panel.add(header);
+        if (row.getStatus() != BlocklistPlan.Row.Status.ACTIVE)
         {
-            return null;
+            panel.add(text("Target  " + row.getDesired().getName(), Color.WHITE));
         }
-    }
-
-    private void restoreActiveHunter()
-    {
-        try
-        {
-            Hunter selected = configManager.getRSProfileConfiguration(HunterRumoursConfig.GROUP,
-                    SELECTED_HUNTER_KEY, Hunter.class);
-            if (selected != null && selected != Hunter.NONE)
-            {
-                syncing = true;
-                activeHunter.setSelectedItem(selected);
-                syncing = false;
-            }
-        }
-        catch (RuntimeException ignored)
-        {
-            // No logged-in profile yet.
-        }
+        panel.add(text("Tracked  " + row.getObserved().getName(), MUTED));
+        return panel;
     }
 
     private void showError(String message)
@@ -505,13 +545,15 @@ public class BlocklistPanel extends JPanel
     {
         JPanel field = new JPanel(new BorderLayout(4, 2));
         field.setOpaque(false);
+        field.setAlignmentX(LEFT_ALIGNMENT);
         field.setBorder(new EmptyBorder(2, 0, 2, 0));
         JLabel label = new JLabel(labelText);
+        label.setLabelFor(input);
         label.setForeground(MUTED);
-        label.setFont(FontManager.getRunescapeSmallFont());
+        label.setFont(FontManager.getRunescapeFont());
         field.add(label, BorderLayout.NORTH);
         field.add(input, BorderLayout.CENTER);
-        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
         return field;
     }
 
@@ -519,21 +561,32 @@ public class BlocklistPanel extends JPanel
     {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setAlignmentX(LEFT_ALIGNMENT);
         panel.setOpaque(false);
         return panel;
     }
 
-    private static JLabel text(String value)
+    private static String wrap(String value)
     {
-        JLabel label = new JLabel("<html>" + value + "</html>");
-        label.setForeground(MUTED);
-        label.setFont(FontManager.getRunescapeSmallFont());
+        return "<html><div style='width: 149px'>" + value + "</div></html>";
+    }
+
+    private static JLabel text(String value, Color color)
+    {
+        JLabel label = new JLabel(wrap(value));
+        label.setForeground(color);
+        label.setAlignmentX(LEFT_ALIGNMENT);
+        label.setFont(FontManager.getRunescapeFont());
         return label;
     }
 
-    private static Component gap()
+    private static JLabel heading(String title)
     {
-        return Box.createRigidArea(new Dimension(0, 8));
+        JLabel label = new JLabel(title);
+        label.setAlignmentX(LEFT_ALIGNMENT);
+        label.setForeground(Color.WHITE);
+        label.setFont(FontManager.getRunescapeBoldFont().deriveFont(14f));
+        return label;
     }
 
     private static void addButton(JPanel panel, String text, java.awt.event.ActionListener listener)

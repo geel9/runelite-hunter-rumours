@@ -4,117 +4,92 @@ import com.geel.hunterrumours.enums.Hunter;
 import com.geel.hunterrumours.enums.Rumour;
 import lombok.Getter;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
-@Getter
+// Experience presets from https://oldschool.runescape.wiki/w/Special:PermanentLink/15326217#Recommended_block_lists
 public enum BlocklistPreset
 {
-    ADEPT_CERVUS("Adept 57-72", new Hunter[]{Hunter.ADEPT_CERVUS},
+    ADEPT_CERVUS("Adept 57-72", 57, List.of(Hunter.ADEPT_CERVUS),
             Rumour.PYRE_FOX, Rumour.SABRE_TOOTHED_KEBBIT),
-    EXPERT_72("Expert 72-90", new Hunter[]{Hunter.EXPERT_ACO, Hunter.EXPERT_TECO},
+    EXPERT_72("Expert 72-90", 72, List.of(Hunter.EXPERT_ACO, Hunter.EXPERT_TECO),
             Rumour.SABRE_TOOTHED_KEBBIT, Rumour.GREY_CHINCHOMPA,
             Rumour.SABRE_TOOTHED_KYATT, Rumour.SUNLIGHT_ANTELOPE),
-    EXPERT_ACO_91("Expert Aco 91+", new Hunter[]{Hunter.EXPERT_ACO},
+    EXPERT_ACO_91("Expert Aco 91+", 91, List.of(Hunter.EXPERT_ACO),
             Rumour.SABRE_TOOTHED_KEBBIT, Rumour.GREY_CHINCHOMPA,
             Rumour.SABRE_TOOTHED_KYATT, Rumour.RED_CHINCHOMPA, Rumour.SUNLIGHT_ANTELOPE),
-    EXPERT_TECO_91("Expert Teco 91+", new Hunter[]{Hunter.EXPERT_TECO},
+    EXPERT_TECO_91("Expert Teco 91+", 91, List.of(Hunter.EXPERT_TECO),
             Rumour.SABRE_TOOTHED_KEBBIT, Rumour.GREY_CHINCHOMPA,
             Rumour.SABRE_TOOTHED_KYATT, Rumour.RED_CHINCHOMPA, Rumour.SUNLIGHT_ANTELOPE);
 
+    @Getter
     private final String displayName;
+    @Getter
+    private final int minimumLevel;
+    @Getter
     private final List<Hunter> activeHunters;
+    @Getter
     private final List<Rumour> targets;
+    private final Map<Hunter, List<CustomBlocklist>> layouts = new EnumMap<>(Hunter.class);
 
-    BlocklistPreset(String displayName, Hunter[] activeHunters, Rumour... targets)
+    BlocklistPreset(String displayName, int minimumLevel, List<Hunter> activeHunters, Rumour... targets)
     {
         this.displayName = displayName;
-        this.activeHunters = Collections.unmodifiableList(Arrays.asList(activeHunters));
-        this.targets = Collections.unmodifiableList(Arrays.asList(targets));
-    }
-
-    public Hunter getActiveHunter()
-    {
-        return activeHunters.get(0);
-    }
-
-    public CustomBlocklist resolve(java.util.Map<Hunter, Rumour> observed)
-    {
-        return resolve(getActiveHunter(), observed);
-    }
-
-    public CustomBlocklist resolve(Hunter activeHunter, java.util.Map<Hunter, Rumour> observed)
-    {
-        if (!activeHunters.contains(activeHunter))
+        this.minimumLevel = minimumLevel;
+        this.activeHunters = activeHunters;
+        this.targets = List.of(targets);
+        for (Hunter active : activeHunters)
         {
-            throw new IllegalArgumentException(activeHunter.getCommonName() + " is not valid for " + displayName);
-        }
-        java.util.Map<Hunter, Rumour> result = new java.util.EnumMap<>(Hunter.class);
-        if (!match(activeHunter, 0, EnumSet.noneOf(Hunter.class), result, observed))
-        {
-            throw new IllegalStateException("Preset has no valid hunter assignment: " + name());
-        }
-        return new CustomBlocklist("preset-" + name(), displayName, activeHunter, result);
-    }
-
-    private boolean match(Hunter activeHunter, int targetIndex, Set<Hunter> used, java.util.Map<Hunter, Rumour> result,
-                          java.util.Map<Hunter, Rumour> observed)
-    {
-        if (targetIndex == targets.size())
-        {
-            return true;
-        }
-
-        Rumour target = targets.get(targetIndex);
-        for (Hunter holder : orderedHolders(activeHunter, target, observed))
-        {
-            if (used.contains(holder))
+            List<Hunter> holders = HunterAssignments.getBlockHolders(active);
+            if (minimumLevel == 91)
             {
-                continue;
+                holders.add(Hunter.MASTER_WOLF);
             }
-            used.add(holder);
-            result.put(holder, target);
-            if (match(activeHunter, targetIndex + 1, used, result, observed))
-            {
-                return true;
-            }
-            result.remove(holder);
-            used.remove(holder);
+            layouts.put(active, new ArrayList<>());
+            buildLayouts(active, holders, new EnumMap<>(Hunter.class));
         }
-        return false;
     }
 
-    private List<Hunter> orderedHolders(Hunter activeHunter, Rumour target, java.util.Map<Hunter, Rumour> observed)
+    // At most five slots. Enumerate once so a greedy choice can't displace a later, valid block.
+    private void buildLayouts(Hunter active, List<Hunter> holders, Map<Hunter, Rumour> blocks)
     {
-        List<Hunter> holders = new java.util.ArrayList<>();
-        for (Hunter holder : getAllowedHolders(activeHunter))
+        if (blocks.size() == holders.size())
         {
-            if (HunterAssignments.canAssign(holder, target))
+            layouts.get(active).add(new CustomBlocklist(CustomBlocklist.CURRENT_VERSION,
+                    "preset-" + name(), displayName, active, blocks, holders));
+            return;
+        }
+        Hunter holder = holders.get(blocks.size());
+        for (Rumour target : targets)
+        {
+            if (!blocks.containsValue(target) && HunterAssignments.canAssign(holder, target))
             {
-                holders.add(holder);
+                blocks.put(holder, target);
+                buildLayouts(active, holders, blocks);
+                blocks.remove(holder);
             }
         }
-        holders.sort((left, right) -> Boolean.compare(
-                !matches(observed.get(left), target), !matches(observed.get(right), target)));
-        return holders;
     }
 
-    private List<Hunter> getAllowedHolders(Hunter activeHunter)
+    public CustomBlocklist resolve(Map<Hunter, Rumour> observed)
     {
-        List<Hunter> holders = new java.util.ArrayList<>(HunterAssignments.getBlockHolders(activeHunter));
-        if (this == EXPERT_ACO_91 || this == EXPERT_TECO_91)
+        return resolve(activeHunters.get(0), observed);
+    }
+
+    public CustomBlocklist resolve(Hunter activeHunter, Map<Hunter, Rumour> observed)
+    {
+        if (!layouts.containsKey(activeHunter))
         {
-            holders.add(Hunter.MASTER_WOLF);
+            throw new IllegalArgumentException("Invalid active hunter for " + displayName);
         }
-        return holders;
-    }
-
-    private static boolean matches(Rumour actual, Rumour expected)
-    {
-        return HunterAssignments.canonical(actual) == HunterAssignments.canonical(expected);
+        return layouts.get(activeHunter).stream()
+                .max(Comparator.comparingLong(list -> list.getBlocks().entrySet().stream()
+                        .filter(entry -> HunterAssignments.canonical(observed.get(entry.getKey())) == entry.getValue())
+                        .count()))
+                .orElseThrow(() -> new IllegalStateException("No valid assignment for " + displayName));
     }
 
     @Override
