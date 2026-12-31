@@ -31,18 +31,9 @@ public class RumourInfoBox extends InfoBox {
             bulletPointCharacter = '-';
         }
 
-        final var locations = RumourLocation.getGroupedLocationsForRumour(rumour);
         final StringBuilder locationsStringBuilder = new StringBuilder();
-
-        locations.forEach(entry -> {
-            RumourLocation rumourLocation = entry.getValue().get(0);
-
-            locationsStringBuilder.append("</br>  ").append(bulletPointCharacter).append(' ').append(entry.getKey()).append(" (");
-            if (!rumourLocation.getFairyRingCode().equals("")) {
-                locationsStringBuilder.append(rumourLocation.getFairyRingCode()).append(", ");
-            }
-            locationsStringBuilder.append(RumourLocation.getLocationInfo(entry).format()).append(')');
-        });
+        RumourLocation.getLocationInfo(rumour).forEach(location ->
+                locationsStringBuilder.append("</br>  ").append(bulletPointCharacter).append(' ').append(location));
 
         final Trap trap = rumour.getTargetCreature().getTrap();
         final int pityThreshold = trap.calculatePityRateForItems(plugin.getHunterKitItems());

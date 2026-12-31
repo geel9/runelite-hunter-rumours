@@ -530,52 +530,13 @@ public enum RumourLocation
 				.sorted(Comparator.comparingInt(a -> locationDeclarationOrder.get(a.getKey())));
 	}
 
-	public static RumourLocationInfo getLocationInfo(Map.Entry<String, List<RumourLocation>> locationGroup)
+	/** One tooltip row per named area, in the same order and casing as the location preferences. */
+	public static Stream<String> getLocationInfo(Rumour rumour)
 	{
-		RumourLocation location = locationGroup.getValue().get(0);
-		Rumour rumour = location.getRumour();
-
-		if (rumour == HERBIBOAR)
-		{
-			return new RumourLocationInfo(LocationMetric.STARTING_AREAS, 5);
-		}
-
-		if (rumour == ORANGE_SALAMANDER && location.getLocationName().startsWith("Necropolis"))
-		{
-			return new RumourLocationInfo(LocationMetric.YOUNG_TREES, 5);
-		}
-
-		if (rumour == ORANGE_SALAMANDER && location.getLocationName().equals("Uzer Hunter area"))
-		{
-			return new RumourLocationInfo(LocationMetric.YOUNG_TREES, 3);
-		}
-
-		int count = locationGroup.getValue().size();
-		switch (rumour.getTrap())
-		{
-			case SNARE:
-				return new RumourLocationInfo(LocationMetric.BIRDS, count);
-			case DEADFALL:
-				return new RumourLocationInfo(LocationMetric.CREATURES, count);
-			case PIT:
-				return new RumourLocationInfo(LocationMetric.CREATURES, count);
-			case GOAT_PIT:
-				return new RumourLocationInfo(LocationMetric.GOATS, count);
-			case BOX_TRAP:
-				return new RumourLocationInfo(LocationMetric.CREATURES, count);
-			case FALCONRY:
-				return new RumourLocationInfo(LocationMetric.KEBBITS, count);
-			case BUTTERFLY:
-				LocationMetric metric = rumour == SUNLIGHT_MOTH || rumour == MOONLIGHT_MOTH
-						? LocationMetric.MOTHS : LocationMetric.BUTTERFLIES;
-				return new RumourLocationInfo(metric, count);
-			case NOOSE:
-				return new RumourLocationInfo(LocationMetric.TRACK_STARTS, count);
-			case NET_TRAP:
-				return new RumourLocationInfo(LocationMetric.CREATURES, count);
-			default:
-				return new RumourLocationInfo(LocationMetric.CREATURES, count);
-		}
+		Map<String, RumourLocation> areas = new LinkedHashMap<>();
+		getLocationsStreamForRumour(rumour).forEach(location ->
+			areas.putIfAbsent(location.getLocationName().toLowerCase(Locale.ENGLISH), location));
+		return areas.values().stream().map(RumourLocationInfo::format);
 	}
 
 	private static Stream<RumourLocation> getLocationsStreamForRumour(Rumour rumour)
