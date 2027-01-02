@@ -20,6 +20,8 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginMessage;
+import net.runelite.client.events.ProfileChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.npcoverlay.HighlightedNpc;
 import net.runelite.client.game.npcoverlay.NpcOverlayService;
@@ -121,7 +123,10 @@ public class HunterRumoursPlugin extends Plugin {
     private PreferredLocationPreferences preferredLocationPreferences;
 
     @Inject
-    private PreferredLocationPreferencesPanel preferredLocationPreferencesPanel;
+    private HunterRumoursPanel hunterRumoursPanel;
+
+    @Inject
+    private BlocklistPanel blocklistPanel;
 
     @Inject
     private EventBus eventBus;
@@ -150,16 +155,16 @@ public class HunterRumoursPlugin extends Plugin {
         migrateHunterNpcHighlightConfig();
         preferredLocationPreferences.initializeDefaults();
         preferredLocationNavigationButton = NavigationButton.builder()
-                .tooltip("Hunter Rumour Locations")
+                .tooltip("Hunter Rumours")
                 .icon(PreferredLocationPreferencesPanel.createNavigationIcon())
                 .priority(6)
-                .panel(preferredLocationPreferencesPanel)
+                .panel(hunterRumoursPanel)
                 .build();
         syncPreferredLocationNavigation();
 
         overlayManager.add(overlay);
         npcOverlayService.registerHighlighter(this::highlighterFn);
-        clientThread.invoke(this::loadFromConfig);
+        reloadProfile();
 
         fairyRingPanelOpen = (client.getWidget(InterfaceID.FAIRYRINGS) != null);
         hasAlreadyAutoScrolledForCurrentFairyRingPanelLifetime = false;
@@ -190,8 +195,24 @@ public class HunterRumoursPlugin extends Plugin {
     }
 
     @Subscribe
+    public void onRuneScapeProfileChanged(RuneScapeProfileChanged event) {
+        reloadProfile();
+    }
+
+    @Subscribe
+    public void onProfileChanged(ProfileChanged event) {
+        reloadProfile();
+    }
+
+    private void reloadProfile() {
+        blocklistPanel.reloadSelection();
+        clientThread.invoke(this::loadFromConfig);
+    }
+
+    @Subscribe
     public void onConfigChanged(ConfigChanged configChanged) {
-        if (!configChanged.getGroup().equals(HunterRumoursConfig.GROUP)) {
+        if (!configChanged.getGroup().equals(HunterRumoursConfig.GROUP)
+                || configChanged.getKey().startsWith("blocklist.")) {
             return;
         }
 
@@ -344,6 +365,7 @@ public class HunterRumoursPlugin extends Plugin {
             return;
         }
 
+        blocklistPanel.refresh(hunterRumours, event.getLevel());
         final int currentXp = event.getXp();
 
         // If previous XP is -1, just update to the current XP.
@@ -1024,6 +1046,8 @@ public class HunterRumoursPlugin extends Plugin {
     private RumourInfoBox infoBox = null;
 
     private void refreshAllDisplays() {
+        blocklistPanel.refresh(hunterRumours, client.getGameState() == GameState.LOGGED_IN
+                ? client.getRealSkillLevel(Skill.HUNTER) : 0);
         npcOverlayService.rebuild();
         handleWorldMap();
         handleShortestPath();
