@@ -18,6 +18,7 @@ final class RumourLocationInfo
 		entry(ORANGE_SALAMANDER_UZER_HUNTER_AREA_1, YOUNG_TREES.format(12) + ", 3 close together in the south"),
 		entry(ORANGE_SALAMANDER_THE_GREAT_CONCH_1, YOUNG_TREES.format(5) + " in 7x7 tiles"),
 		entry(RED_SALAMANDER_OURANIA_HUNTER_AREA_1, YOUNG_TREES.format(12) + ", 6 south and 6 north-east"),
+		entry(RED_SALAMANDER_CHARRED_ISLAND_1, YOUNG_TREES.format(6) + " in 7x9 tiles"),
 		entry(TECU_SALAMANDER_RALOS_RISE_1, YOUNG_TREES.format(5)),
 
 		entry(WILD_KEBBIT_PISCATORIS_HUNTER_AREA_1, DEADFALL_SITES.format(10)),
