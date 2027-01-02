@@ -1,8 +1,11 @@
 package com.geel.hunterrumours;
 
 import com.geel.hunterrumours.enums.BackToBackState;
+import com.geel.hunterrumours.enums.Rumour;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
@@ -32,9 +35,38 @@ class HunterRumoursOverlay extends OverlayPanel {
 
     @Override
     public Dimension render(Graphics2D graphics) {
-        if (!plugin.isInBurrows() || !config.showOverlay())
+        boolean showGuild = plugin.isInBurrows() && config.showOverlay();
+        boolean warn = shouldWarnAboutInventory();
+        if (!showGuild && !warn) {
             return null;
+        }
 
+        if (warn) {
+            panelComponent.getChildren().add(TitleComponent.builder()
+                    .text("Inventory full")
+                    .color(Color.ORANGE)
+                    .build());
+        }
+
+        if (showGuild) {
+            addGuildDetails(graphics);
+        } else {
+            panelComponent.setPreferredSize(new Dimension(140, 0));
+        }
+        return super.render(graphics);
+    }
+
+    private boolean shouldWarnAboutInventory() {
+        if (!config.showFullInventoryWarning() || client.getGameState() != GameState.LOGGED_IN
+                || plugin.getCurrentRumour() == Rumour.NONE || plugin.getIsCurrentHunterRumourCompleted()) {
+            return false;
+        }
+
+        var inventory = client.getItemContainer(InventoryID.INV);
+        return inventory != null && inventory.count() == 28;
+    }
+
+    private void addGuildDetails(Graphics2D graphics) {
         var children = panelComponent.getChildren();
 
         children.addAll(asList(
@@ -86,7 +118,6 @@ class HunterRumoursOverlay extends OverlayPanel {
         // Hack to figure out ~~~roughly~~~ how big the panel should be
         panelComponent.setPreferredSize(new Dimension(graphics.getFontMetrics().stringWidth("Current Rumour      Razor-backed Kebbit (Deadfall)"), 0));
 
-        return super.render(graphics);
     }
 
     private Color BackToBackColor(BackToBackState state) {

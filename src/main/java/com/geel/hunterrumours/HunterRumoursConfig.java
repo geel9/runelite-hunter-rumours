@@ -546,4 +546,15 @@ public interface HunterRumoursConfig extends Config {
 
         return Notification.OFF;
     }
+
+    @ConfigItem(
+            position = 1,
+            keyName = "showFullInventoryWarning",
+            name = "Full Inventory Warning",
+            description = "Show an overlay when your inventory is full during an unfinished rumour.",
+            section = notificationSection
+    )
+    default boolean showFullInventoryWarning() {
+        return true;
+    }
 }
