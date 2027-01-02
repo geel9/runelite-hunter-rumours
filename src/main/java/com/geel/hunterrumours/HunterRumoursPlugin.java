@@ -94,6 +94,9 @@ public class HunterRumoursPlugin extends Plugin {
     private HunterRumoursOverlay overlay;
 
     @Inject
+    private HunterBankTab bankTab;
+
+    @Inject
     private ConfigManager configManager;
 
     @Inject
@@ -158,6 +161,9 @@ public class HunterRumoursPlugin extends Plugin {
         syncPreferredLocationNavigation();
 
         overlayManager.add(overlay);
+        overlayManager.add(bankTab);
+        eventBus.register(bankTab);
+        clientThread.invoke(bankTab::sync);
         npcOverlayService.registerHighlighter(this::highlighterFn);
         clientThread.invoke(this::loadFromConfig);
 
@@ -175,6 +181,9 @@ public class HunterRumoursPlugin extends Plugin {
         clearShortestPath();
 
         overlayManager.remove(overlay);
+        eventBus.unregister(bankTab);
+        overlayManager.remove(bankTab);
+        clientThread.invoke(bankTab::shutDown);
 
         removeInfoBox();
         npcOverlayService.unregisterHighlighter(this::highlighterFn);
@@ -192,6 +201,14 @@ public class HunterRumoursPlugin extends Plugin {
     @Subscribe
     public void onConfigChanged(ConfigChanged configChanged) {
         if (!configChanged.getGroup().equals(HunterRumoursConfig.GROUP)) {
+            return;
+        }
+
+        if (configChanged.getKey().equals("enableBankHelper") || configChanged.getKey().equals("bankHelperMode")) {
+            clientThread.invoke(() -> {
+                bankTab.sync();
+                bankTab.refresh();
+            });
             return;
         }
 
@@ -1024,6 +1041,7 @@ public class HunterRumoursPlugin extends Plugin {
     private RumourInfoBox infoBox = null;
 
     private void refreshAllDisplays() {
+        bankTab.refresh();
         npcOverlayService.rebuild();
         handleWorldMap();
         handleShortestPath();
