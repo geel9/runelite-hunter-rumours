@@ -65,11 +65,6 @@ public final class CustomBlocklist
         return new CustomBlocklist(version, id, newName, activeHunter, newBlocks);
     }
 
-    public CustomBlocklist copy(String newName)
-    {
-        return create(newName, activeHunter, blocks);
-    }
-
     public Map<Hunter, Rumour> getBlocks()
     {
         return Collections.unmodifiableMap(blocks);

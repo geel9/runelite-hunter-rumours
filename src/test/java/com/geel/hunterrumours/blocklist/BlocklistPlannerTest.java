@@ -15,6 +15,15 @@ import static org.junit.Assert.assertTrue;
 public class BlocklistPlannerTest
 {
     @Test
+    public void laterConflictStaysVisibleWithoutSkippingGilman()
+    {
+        Map<Hunter, Rumour> observed = Map.of(Hunter.ADEPT_CERVUS, Rumour.SABRE_TOOTHED_KEBBIT);
+        BlocklistPlan plan = new BlocklistPlanner().plan(BlocklistPreset.ADEPT_CERVUS.resolve(observed), observed);
+        assertTrue(plan.getNextAction().startsWith("Check Gilman"));
+        assertEquals(BlocklistPlan.Row.Status.CONFLICT, plan.getRows().get(2).getStatus());
+    }
+
+    @Test
     public void keepsLaterTargetsEvenWhenAnEarlierTargetCouldUseTheirHolder()
     {
         Map<Hunter, Rumour> observed = Map.of(Hunter.NOVICE_GILMAN, Rumour.GREY_CHINCHOMPA,
@@ -47,6 +56,7 @@ public class BlocklistPlannerTest
                     if (list.getBlocks().containsKey(holder))
                     {
                         BlocklistPlan plan = new BlocklistPlanner().plan(list, observed);
+                        assertFalse(plan.isComplete());
                         assertTrue(plan.getNextAction(), plan.getNextAction().startsWith("Check " + holder.getCommonName()));
                         observed.put(holder, list.getBlocks().get(holder));
                     }
@@ -84,16 +94,6 @@ public class BlocklistPlannerTest
         assertTrue(resolved.getBlocks().containsValue(Rumour.PYRE_FOX));
         assertTrue(resolved.getBlocks().containsValue(Rumour.SABRE_TOOTHED_KEBBIT));
         assertTrue(resolved.getBlocks().get(Hunter.ADEPT_ORNUS) == Rumour.PYRE_FOX);
-    }
-
-    @Test
-    public void guidesUnknownBeforeCallingAListComplete()
-    {
-        CustomBlocklist list = BlocklistPreset.ADEPT_CERVUS.resolve(new EnumMap<>(Hunter.class));
-        BlocklistPlan plan = new BlocklistPlanner().plan(list, new EnumMap<>(Hunter.class));
-
-        assertFalse(plan.isComplete());
-        assertTrue(plan.getNextAction().startsWith("Check"));
     }
 
     @Test

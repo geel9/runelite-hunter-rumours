@@ -28,7 +28,7 @@ public final class BlocklistPlanner
             if (other != Hunter.NONE)
             {
                 status = BlocklistPlan.Row.Status.CONFLICT;
-                if (conflict == null)
+                if (next == null)
                 {
                     conflict = actual == desired
                             ? "Check " + other.getCommonName() + " and " + holder.getCommonName()

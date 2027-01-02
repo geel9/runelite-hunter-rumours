@@ -74,6 +74,15 @@ public final class BlocklistCodec
             throw new IllegalArgumentException("Blocklist JSON is too large");
         }
 
+        // Bundled Gson also accepts non-JSON escapes such as a backslash before an apostrophe.
+        for (int i = 0; i < json.length() - 1; i++)
+        {
+            if (json.charAt(i) == '\\' && "\"\\/bfnrtu".indexOf(json.charAt(++i)) < 0)
+            {
+                throw new IllegalArgumentException("Invalid escape in blocklist JSON");
+            }
+        }
+
         // Read the two objects directly. A JSON tree would silently overwrite duplicate names.
         try (JsonReader reader = new JsonReader(new StringReader(json)))
         {

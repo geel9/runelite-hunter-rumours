@@ -21,6 +21,7 @@ public class BlocklistCodecTest
         String valid = codec.exportList(CustomBlocklist.create("Shared", Hunter.ADEPT_CERVUS,
                 Map.of(Hunter.NOVICE_GILMAN, Rumour.PYRE_FOX)));
         for (String invalid : new String[] {
+                valid.replace("Shared", "Hunter\\'s list"),
                 valid.replace("\"version\":1", "\"version\":1.5"),
                 valid.replace("\"version\":1", "\"version\":2"),
                 valid.replace("\"name\"", "\"name\":\"X\",\"name\""),

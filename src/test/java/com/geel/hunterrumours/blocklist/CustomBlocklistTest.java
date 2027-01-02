@@ -46,7 +46,7 @@ public class CustomBlocklistTest
         assertEquals(list.getId(), renamed.getId());
         assertEquals("Cervus fast list", renamed.getName());
         assertEquals(Rumour.PYRE_FOX, renamed.getBlocks().get(Hunter.NOVICE_GILMAN));
-        assertNotEquals(list.getId(), list.copy("Copy").getId());
+        assertNotEquals(list.getId(), CustomBlocklist.create("Copy", list.getActiveHunter(), blocks).getId());
     }
 
     @Test(expected = IllegalArgumentException.class)
