@@ -53,6 +53,10 @@ public class HunterRumoursPlugin extends Plugin {
     private static final int SCROLLBAR_THUMB_BOTTOM = 791;
     private static final int SCROLLBAR_THUMB_MIDDLE_DARK = 792;
 
+    private static final WorldPoint SOUTH_MOSS_LIZARD_TRAP = new WorldPoint(1380, 9680, 0);
+    private static final WorldPoint NORTH_MOSS_LIZARD_TRAP = new WorldPoint(1391, 9707, 0);
+    private static final int MOSS_LIZARD_TRAP_RADIUS = 15;
+
     // Varbit value corresponding to the Tier-1 relic Animal Wrangler.
     // This is used because this relic gives double hunter XP for chinchompas, which we need to account for to track kills.
     public static int RELIC_WOODSMAN = 3;
@@ -370,7 +374,7 @@ public class HunterRumoursPlugin extends Plugin {
 
         // Find the creature that corresponds to the XP drop and mark them as being fucking dead
         if (Arrays.stream(getCurrentRumour().getTargetCreature().getPossibleXpDrops()).anyMatch(possibleXpDrop -> possibleXpDrop == finalXpDiff)) {
-            if (!currentRumourFinished) {
+            if (!currentRumourFinished && !isAtMossLizardTraps()) {
                 incrementCaughtCreatures();
                 refreshAllDisplays();
             }
@@ -537,6 +541,18 @@ public class HunterRumoursPlugin extends Plugin {
         int y = location.getY();
 
         return x >= 1549 && x <= 1565 && y >= 9449 && y <= 9464;
+    }
+
+    private boolean isAtMossLizardTraps() {
+        Player local = client.getLocalPlayer();
+        if (local == null) {
+            return false;
+        }
+
+        // Players can move away from the bushes before the moss lizard XP arrives.
+        WorldPoint location = local.getWorldLocation();
+        return location.distanceTo(SOUTH_MOSS_LIZARD_TRAP) <= MOSS_LIZARD_TRAP_RADIUS
+                || location.distanceTo(NORTH_MOSS_LIZARD_TRAP) <= MOSS_LIZARD_TRAP_RADIUS;
     }
 
     private int getLeaguesXpMultiplier() {
