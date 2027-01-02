@@ -270,6 +270,12 @@ public enum RumourLocation
 	RED_SALAMANDER_OURANIA_HUNTER_AREA_7(RED_SALAMANDER, "Ourania Hunter area", "", new WorldPoint(2448, 3225, 0)),
 	RED_SALAMANDER_OURANIA_HUNTER_AREA_8(RED_SALAMANDER, "Ourania Hunter area", "", new WorldPoint(2449, 3224, 0)),
 	RED_SALAMANDER_OURANIA_HUNTER_AREA_9(RED_SALAMANDER, "Ourania Hunter area", "", new WorldPoint(2453, 3221, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_1(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2644, 2404, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_2(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2648, 2402, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_3(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2642, 2401, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_4(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2643, 2398, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_5(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2648, 2398, 0)),
+	RED_SALAMANDER_CHARRED_ISLAND_6(RED_SALAMANDER, "Charred Island", "", new WorldPoint(2646, 2396, 0)),
 
 	// Wyrmscraig has no fairy ring; Necklace of Passage (post Fallen From Grace) teleports nearby at (2591, 2221).
 	WYRMSCRAIG_GOAT_WYRMSCRAIG_1(WYRMSCRAIG_GOAT, "Wyrmscraig (Necklace of Passage)", "", new WorldPoint(2572, 2195, 0)),
