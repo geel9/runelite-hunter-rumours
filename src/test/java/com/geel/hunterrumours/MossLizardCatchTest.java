@@ -49,7 +49,8 @@ public class MossLizardCatchTest {
     public void ignoresTheNorthernTrapsButCountsMoonlightMothsAtCamp() {
         when(plugin.getCurrentRumour()).thenReturn(Rumour.MOONLIGHT_MOTH);
         when(client.getLocalPlayer()).thenReturn(player);
-        when(player.getWorldLocation()).thenReturn(new WorldPoint(1391, 9712, 0));
+        // Walk west from the northern trap to the camp, crossing from 15 to 16 tiles away.
+        when(player.getWorldLocation()).thenReturn(new WorldPoint(1376, 9709, 0));
 
         plugin.onStatChanged(new StatChanged(Skill.HUNTER, 7_500_000, 93, 93));
         plugin.onStatChanged(new StatChanged(Skill.HUNTER, 7_500_084, 93, 93));
