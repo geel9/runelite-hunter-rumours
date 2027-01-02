@@ -536,6 +536,17 @@ public interface HunterRumoursConfig extends Config {
     }
 
     @ConfigItem(
+            position = 8,
+            keyName = "showSpawnTiles",
+            name = "Show spawn tiles",
+            description = "Mark known spawn tiles for your unfinished rumour using the Hunter NPC highlight color.",
+            section = highlightSection
+    )
+    default boolean showSpawnTiles() {
+        return false;
+    }
+
+    @ConfigItem(
             position = 0,
             keyName = "notificationOnRumourDrop",
             name = "Notification on Rumour Drop",

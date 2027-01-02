@@ -94,6 +94,9 @@ public class HunterRumoursPlugin extends Plugin {
     private HunterRumoursOverlay overlay;
 
     @Inject
+    private RumourSpawnOverlay spawnOverlay;
+
+    @Inject
     private ConfigManager configManager;
 
     @Inject
@@ -158,6 +161,7 @@ public class HunterRumoursPlugin extends Plugin {
         syncPreferredLocationNavigation();
 
         overlayManager.add(overlay);
+        overlayManager.add(spawnOverlay);
         npcOverlayService.registerHighlighter(this::highlighterFn);
         clientThread.invoke(this::loadFromConfig);
 
@@ -175,6 +179,7 @@ public class HunterRumoursPlugin extends Plugin {
         clearShortestPath();
 
         overlayManager.remove(overlay);
+        overlayManager.remove(spawnOverlay);
 
         removeInfoBox();
         npcOverlayService.unregisterHighlighter(this::highlighterFn);
