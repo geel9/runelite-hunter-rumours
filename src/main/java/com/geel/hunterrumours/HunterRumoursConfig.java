@@ -80,6 +80,25 @@ public interface HunterRumoursConfig extends Config {
     )
     String notificationSection = "notificationSection";
 
+    enum BankHelperMode {
+        CURRENT, ALL
+    }
+
+    @ConfigSection(name = "Bank", description = "Hunter gear in the bank", position = 9)
+    String bankSection = "bankSection";
+
+    @ConfigItem(keyName = "enableBankHelper", name = "Show bank button", position = 0, section = bankSection,
+            description = "Show a Hunter icon in the bank to find rumour gear.")
+    default boolean enableBankHelper() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "bankHelperMode", name = "Show gear for", position = 1, section = bankSection,
+            description = "Show your current rumour or all rumours. Right-click the bank button to switch.")
+    default BankHelperMode bankHelperMode() {
+        return BankHelperMode.CURRENT;
+    }
+
     @ConfigItem(
             position = 0,
             keyName = "autoJumpFairyRing",
