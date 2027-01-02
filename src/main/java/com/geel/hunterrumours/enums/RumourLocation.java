@@ -530,6 +530,15 @@ public enum RumourLocation
 				.sorted(Comparator.comparingInt(a -> locationDeclarationOrder.get(a.getKey())));
 	}
 
+	/** One tooltip row per named area, in the same order and casing as the location preferences. */
+	public static Stream<String> getLocationInfo(Rumour rumour)
+	{
+		Map<String, RumourLocation> areas = new LinkedHashMap<>();
+		getLocationsStreamForRumour(rumour).forEach(location ->
+			areas.putIfAbsent(location.getLocationName().toLowerCase(Locale.ENGLISH), location));
+		return areas.values().stream().map(RumourLocationInfo::format);
+	}
+
 	private static Stream<RumourLocation> getLocationsStreamForRumour(Rumour rumour)
 	{
 		return Arrays.stream(RumourLocation.values()).filter(loc -> loc.getRumour() == rumour);
